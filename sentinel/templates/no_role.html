@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+    <title>Sentinel</title>
+    <link rel="stylesheet" href="/static/fa.min.css">
+    <style>
+        body { background: #0f0f0f; color: #e0e0e0; font-family: 'Segoe UI', 'Roboto', sans-serif; margin: 0; }
+        .overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px; }
+        .box { background: #1a1a1a; border: 1px solid #333; border-radius: 8px; padding: 32px; max-width: 420px;
+               box-shadow: 0 10px 25px rgba(0,0,0,.5); text-align: center; line-height: 1.5; }
+        .who { font-family: monospace; color: #9cdcfe; overflow-wrap: anywhere; }
+        .ask { display: inline-block; margin: 8px 0 4px; padding: 10px 18px; background: #0078d4; color: #fff;
+               border-radius: 4px; text-decoration: none; font-weight: bold; }
+        .out { display: block; margin-top: 18px; color: #888; font-size: .85em; }
+        html[lang="cs"] [data-l="en"], html[lang="en"] [data-l="cs"] { display: none !important; }
+    </style>
+</head>
+<body>
+    <div class="overlay">
+        <div class="box" role="dialog" aria-modal="true">
+            <div class="icon"><img src="/static/art/commander.svg" width="120" height="120" alt="" style="border-radius:22%;"></div>
+            <div data-l="cs">
+                <h2>Nemáte přiřazenou roli</h2>
+                <p>Účet <span class="who">{{ username }}</span> se ověřil, ale zatím nemá v Sentinelu žádnou roli.
+                   Obraťte se na správce s oprávněním superadmin. Po přidělení role stránku obnovte.</p>
+                {% if link %}<a class="ask" href="{{ link }}" rel="noopener noreferrer">Požádat o přidělení role</a>{% endif %}
+                <a class="out" href="/logout">Odhlásit / jiný účet</a>
+            </div>
+            <div data-l="en">
+                <h2>No role assigned</h2>
+                <p>The account <span class="who">{{ username }}</span> was verified, but it has no role in Sentinel yet.
+                   Ask a superadmin to assign one, then reload this page.</p>
+                {% if link %}<a class="ask" href="{{ link }}" rel="noopener noreferrer">Request a role</a>{% endif %}
+                <a class="out" href="/logout">Sign out / another account</a>
+            </div>
+        </div>
+    </div>
+    <script>
+        var l = localStorage.getItem('sentinel_lang') || (/^(cs|sk)/i.test(navigator.language || '') ? 'cs' : 'en');
+        document.documentElement.lang = l === 'en' ? 'en' : 'cs';
+    </script>
+</body>
+</html>
