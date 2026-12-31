@@ -1,0 +1,250 @@
+#!/usr/bin/env python3
+"""
+424: sentinel-cli — CLI klient pro Sentinel Commander REST API.
+
+Konfigurace (env nebo ~/.config/sentinel-cli.conf ve formátu KEY=VALUE):
+  SENTINEL_URL      např. https://192.0.2.10:5050
+  SENTINEL_API_KEY  API klíč (Settings → API Keys)
+  SENTINEL_INSECURE 1 = nekontrolovat TLS certifikát (self-signed)
+
+Příklady:
+  sentinel-cli status
+  sentinel-cli issues                 # aktivní issues
+  sentinel-cli issues security        # jen kanál security
+  sentinel-cli ack <key|číslo>        # acknowledge
+  sentinel-cli resolve <key|číslo>    # recheck s force
+  sentinel-cli agents                 # seznam agentů
+  sentinel-cli digest                 # AI denní přehled
+  sentinel-cli slo [dny]              # SLO error budget
+
+Volby: --json (status, issues, agents, slo), --host <jméno> a --severity <low|medium|high|critical> (issues).
+Jazyk výstupu se řídí LANG: cs česky, jinak anglicky.
+Návratové kódy: 0 v pořádku, 1 jiná chyba, 2 špatné použití, 3 server nedostupný, 4 server požadavek odmítl.
+"""
+import base64
+import json
+import os
+import ssl
+import sys
+import urllib.request
+
+CONF_PATH = os.path.expanduser("~/.config/sentinel-cli.conf")
+
+
+def _load_conf():
+    conf = {}
+    try:
+        with open(CONF_PATH) as f:
+            for line in f:
+                line = line.strip()
+                if line and not line.startswith('#') and '=' in line:
+                    k, _, v = line.partition('=')
+                    conf[k.strip()] = v.strip()
+    except FileNotFoundError:
+        pass
+    return conf
+
+
+_conf = _load_conf()
+BASE = (os.environ.get('SENTINEL_URL') or _conf.get('SENTINEL_URL') or '').rstrip('/')
+API_KEY = os.environ.get('SENTINEL_API_KEY') or _conf.get('SENTINEL_API_KEY') or ''
+INSECURE = (os.environ.get('SENTINEL_INSECURE') or _conf.get('SENTINEL_INSECURE') or '') == '1'
+
+C_RED, C_GRN, C_YEL, C_DIM, C_RST = '\033[31m', '\033[32m', '\033[33m', '\033[2m', '\033[0m'
+if not sys.stdout.isatty():
+    C_RED = C_GRN = C_YEL = C_DIM = C_RST = ''
+
+
+LANG = os.environ.get('LC_ALL') or os.environ.get('LC_MESSAGES') or os.environ.get('LANG') or ''
+AS_JSON = False
+
+
+def tr(cs, en):
+    return cs if LANG.startswith('cs') else en
+
+
+def fail(text, code=1):
+    print(text, file=sys.stderr)
+    sys.exit(code)
+
+
+def emit(data):
+    """True when the raw data was asked for and printed."""
+    if AS_JSON:
+        print(json.dumps(data, ensure_ascii=False, indent=2))
+    return AS_JSON
+
+
+def option(args, name):
+    """Takes `name value` out of the arguments."""
+    if name not in args:
+        return None
+    i = args.index(name)
+    if i + 1 >= len(args):
+        fail(tr(f"Volbě {name} chybí hodnota", f"{name} needs a value"), 2)
+    value = args[i + 1]
+    del args[i:i + 2]
+    return value
+
+
+def api(path, method='GET', body=None):
+    if not BASE:
+        fail(tr("Chybí SENTINEL_URL", "SENTINEL_URL is missing") + f" (env / {CONF_PATH})", 2)
+    if not API_KEY:
+        fail(tr("Chybí SENTINEL_API_KEY", "SENTINEL_API_KEY is missing") + f" (env / {CONF_PATH})", 2)
+    req = urllib.request.Request(
+        BASE + path, method=method,
+        data=json.dumps(body).encode() if body is not None else None,
+        headers={'X-API-Key': API_KEY, 'Content-Type': 'application/json'},
+    )
+    ctx = ssl._create_unverified_context() if INSECURE else None
+    try:
+        with urllib.request.urlopen(req, timeout=30, context=ctx) as r:
+            return json.loads(r.read().decode())
+    except urllib.error.HTTPError as e:
+        fail(f"HTTP {e.code}: {e.read().decode()[:200]}", 4)
+    except Exception as e:
+        fail(tr("Chyba spojení", "Connection error") + f": {e}", 3)
+
+
+def _kb64(key):
+    return base64.urlsafe_b64encode(key.encode()).decode()
+
+
+def _cache_path():
+    """Where the last list is kept: a directory of this user only. In /tmp another user could plant or redirect it."""
+    base = os.environ.get('XDG_RUNTIME_DIR') or os.path.join(os.path.expanduser('~'), '.cache')
+    return os.path.join(base, 'sentinel-cli', 'issues.json')
+
+
+def _resolve_key(arg):
+    """Číslo z posledního `issues` výpisu, nebo přímo klíč."""
+    if arg.isdigit():
+        try:
+            with open(_cache_path()) as f:
+                cache = json.load(f)
+            return cache[int(arg) - 1]
+        except (FileNotFoundError, IndexError):
+            fail(tr("Číslo neodpovídá poslednímu výpisu — spusť `sentinel-cli issues`.",
+                    "The number is not in the last list — run `sentinel-cli issues`."), 2)
+    return arg
+
+
+def cmd_status(_):
+    d = api('/api/connection/status')
+    if emit(d):
+        return
+    sv, st, ai = d.get('server', {}), d.get('stats', {}), d.get('ai', {})
+    up = sv.get('uptime_seconds', 0)
+    print(f"Sentinel {sv.get('version', '?')} @ {sv.get('hostname', '?')} — uptime {up // 86400}d {(up % 86400) // 3600}h")
+    print(f"{tr('Nálezy', 'Issues')}: {st.get('active_issues', '?')} | AI: {st.get('ai_requests', 0)} req "
+          f"({st.get('ai_errors', 0)} err, avg {st.get('avg_latency_s', '?')}s) | model {ai.get('model', '?')}")
+    tok = ai.get('tokens') or {}
+    if tok.get('today_requests'):
+        print(f"{tr('Tokeny dnes', 'Tokens today')}: {tok.get('today_in', 0)} in / {tok.get('today_out', 0)} out")
+
+
+def cmd_issues(args):
+    args = list(args)
+    host, severity = option(args, '--host'), option(args, '--severity')
+    channel = args[0] if args else None
+    d = api('/api/issues/history?status=active&days=365&limit=500')
+    items = [i for i in d.get('items', []) if i.get('issue_status') == 'active']
+    if channel:
+        items = [i for i in items if (i.get('channel_type') or '').lower() == channel.lower()]
+    if host:
+        items = [i for i in items if (i.get('host') or '').lower() == host.lower()]
+    if severity:
+        items = [i for i in items if (i.get('severity') or '').lower() == severity.lower()]
+    keys = []
+    for n, i in enumerate(items, 1):
+        keys.append(i['key'])
+        if AS_JSON:
+            continue
+        ch = (i.get('channel_type') or '?').upper()
+        ts = (i.get('last_seen') or '')[:16].replace('T', ' ')
+        print(f"{C_DIM}{n:3}.{C_RST} {C_YEL}[{ch}]{C_RST} {C_DIM}{ts}{C_RST} "
+              f"{i.get('host', '?')}: {(i.get('last_line') or '')[:90]}")
+    os.makedirs(os.path.dirname(_cache_path()), mode=0o700, exist_ok=True)
+    with os.fdopen(os.open(_cache_path(), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), 'w') as f:
+        json.dump(keys, f)
+    if emit(items):
+        return
+    if not items:
+        print(tr("Žádné aktivní nálezy.", "No open issues."))
+        return
+    print(C_DIM + tr(f"— nálezů: {len(items)}; ack/resolve <číslo> funguje na tento výpis",
+                     f"— {len(items)} issues; ack/resolve <number> works on this list") + C_RST)
+
+
+def cmd_ack(args):
+    if not args:
+        fail(tr("Použití: sentinel-cli ack <klíč|číslo>", "Usage: sentinel-cli ack <key|number>"), 2)
+    key = _resolve_key(args[0])
+    api(f'/api/issues/{_kb64(key)}/acknowledge', 'POST', {})
+    print(f"{C_GRN}✓ acknowledged:{C_RST} {key}")
+
+
+def cmd_resolve(args):
+    if not args:
+        fail(tr("Použití: sentinel-cli resolve <klíč|číslo>", "Usage: sentinel-cli resolve <key|number>"), 2)
+    key = _resolve_key(args[0])
+    d = api(f'/api/issues/{_kb64(key)}/recheck', 'POST', {'force': True})
+    print(f"{C_GRN}✓ {d.get('verdict', '?')}:{C_RST} {d.get('detail', '')}")
+
+
+def cmd_agents(_):
+    d = api('/api/agents/list')
+    if emit(d.get('agents', [])):
+        return
+    for a in d.get('agents', []):
+        on = a.get('status') == 'ONLINE'
+        dot = f"{C_GRN}●{C_RST}" if on else f"{C_RED}●{C_RST}"
+        print(f"{dot} {a.get('hostname', '?'):24} {a.get('status', ''):8} "
+              f"{C_DIM}{(a.get('last_seen') or '')[:16].replace('T', ' ')}{C_RST}")
+
+
+def cmd_digest(_):
+    d = api('/api/analyze/daily_digest')
+    dig = d.get('digest')
+    if not dig:
+        print(tr("Žádný digest — vygeneruje se ráno, nebo POST /api/analyze/daily_digest.",
+                 "No digest yet — it is made in the morning, or POST /api/analyze/daily_digest."))
+        return
+    import html as _html
+    print(f"{C_DIM}{tr('AI přehled', 'AI digest')} — {dig.get('date', '')}{C_RST}\n{_html.unescape(dig.get('text', ''))}")
+
+
+def cmd_slo(args):
+    days = args[0] if args and args[0].isdigit() else '30'
+    d = api(f'/api/analytics/slo?days={days}')
+    if emit(d.get('slo', [])):
+        return
+    for s in d.get('slo', []):
+        col = {'ok': C_GRN, 'warning': C_YEL, 'exhausted': C_RED}.get(s['status'], '')
+        print(f"{col}{s['host']:24}{C_RST} {s['uptime_pct']:8}% ({tr('cíl', 'target')} {s['target_pct']}%) "
+              f"{tr('výpadky', 'downtime')} {s['downtime_min']:9.0f} min  budget {s['budget_remaining_min']:9.0f} min")
+
+
+COMMANDS = {
+    'status': cmd_status, 'issues': cmd_issues, 'ack': cmd_ack,
+    'resolve': cmd_resolve, 'agents': cmd_agents, 'digest': cmd_digest, 'slo': cmd_slo,
+}
+
+
+def main():
+    global AS_JSON
+    args = sys.argv[1:]
+    AS_JSON = '--json' in args
+    args = [a for a in args if a != '--json']
+    if not args or args[0] in ('-h', '--help', 'help'):
+        print(__doc__.strip())
+        return
+    fn = COMMANDS.get(args[0])
+    if not fn:
+        fail(tr("Neznámý příkaz", "Unknown command") + f" '{args[0]}'. {tr('Příkazy', 'Commands')}: {', '.join(COMMANDS)}", 2)
+    fn(args[1:])
+
+
+if __name__ == '__main__':
+    main()
