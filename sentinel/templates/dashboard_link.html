@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+{% set cs = lang == 'cs' %}
+<title>{{ 'Přidat displej' if cs else 'Add a display' }} – Sentinel</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#11151c;color:#e8ecf2;max-width:26rem;margin:2rem auto;padding:0 1rem;line-height:1.4}
+label{display:block;margin:.8rem 0 .2rem}
+input,select,button,a.go{font:inherit;padding:.5rem;border-radius:6px;border:1px solid #3a4354;background:#1b212c;color:inherit;box-sizing:border-box;width:100%}
+button,a.go{margin-top:1.2rem;background:#2f6feb;border:0;cursor:pointer}
+a.go{display:inline-block;width:auto;text-decoration:none}.warn{color:#f0b35a}.error{color:#ff7b72}.lang{float:right;color:#8b95a7}
+</style>
+</head>
+<body>
+<a class="lang" href="?lang={{ 'en' if cs else 'cs' }}{% if code %}&amp;code={{ code|urlencode }}{% endif %}">{{ 'English' if cs else 'Česky' }}</a>
+<h1>{{ 'Přidat displej' if cs else 'Add a display' }}</h1>
+{% if signin %}
+<p>{{ 'Nejdřív se přihlaste jako správce, pak tuto stránku načtěte znovu.' if cs else 'First sign in as an administrator, then reload this page.' }}</p>
+<a class="go" href="/login" target="_blank" rel="noopener">{{ 'Přihlásit se' if cs else 'Sign in' }}</a>
+{% elif done %}
+<p>{{ 'Hotovo, displej je připojený a během chvíle ukáže data. Jeho klíč (jen pro nástěnnou obrazovku) zrušíte v Nastavení → Klíče REST API.' if cs
+      else 'Done, the display is connected and shows the data within a moment. Revoke its key (for a wall display only) in Settings → REST API keys.' }}</p>
+<p><a href="{{ done }}" target="_blank" rel="noopener noreferrer">{{ done }}</a></p>
+{% else %}
+<p class="warn">{{ 'Opište jen kód z obrazovky, kterou máte před sebou. Cizí displej by viděl data tohoto Sentinelu.' if cs
+     else 'Type only the code of a screen in front of you. Somebody else\'s display would see the data of this Sentinel.' }}</p>
+{% if error %}<p class="error" role="alert">
+{% set texts = {
+  'password': ('Špatné heslo.', 'Wrong password.'),
+  'blocked': ('Příliš mnoho pokusů, zkuste to později.', 'Too many attempts, try again later.'),
+  'code': ('Kód neplatí: opište ten, který na displeji svítí právě teď.', 'The code is not valid: type the one the display shows now.'),
+  'notfound': ('Displej se v místní síti nenašel. Zadejte jeho adresu.', 'The display was not found in the local network. Enter its address.'),
+  'unreachable': ('Na této adrese displej neodpovídá.', 'No display answers at this address.'),
+  'public': ('Adresa musí být z místní sítě.', 'The address must be one of a local network.'),
+  'address': ('Zadejte adresu jako 192.0.2.10 nebo https://displej.example.org.', 'Enter an address like 192.0.2.10 or https://display.example.org.'),
+  'https': ('Otevřete Sentinel přes https, displej se k němu jinak nepřipojí.', 'Open Sentinel over https, the display does not connect otherwise.'),
+  'certificate': ('Displej neověřil certifikát tohoto Sentinelu. Otevřete Sentinel adresou s platným certifikátem.', 'The display could not verify the certificate of this Sentinel. Open Sentinel by an address with a valid certificate.'),
+  'refused_key': ('Sentinel klíč displeje odmítl.', 'Sentinel refused the key of the display.'),
+  'known': ('Tento Sentinel má displej nastavený v konfiguračním souboru.', 'The display has this Sentinel in its configuration file.'),
+  'many': ('Displej už víc Sentinelů nepojme.', 'The display cannot take more Sentinels.'),
+  'days': ('Vyberte platnost.', 'Choose how long the key is valid.'),
+} %}
+{{ texts.get(error, ('Neočekávaná odpověď displeje.', 'Unexpected answer of the display.'))[0 if cs else 1] }}
+</p>{% endif %}
+<form method="post" autocomplete="off">
+<input type="hidden" name="csrf_token" value="{{ csrf }}">
+<input type="hidden" name="own" id="own">
+<input type="hidden" name="ui_lang" id="ui_lang">
+<label for="code">{{ 'Kód z obrazovky' if cs else 'Code on the screen' }}</label>
+<input id="code" name="code" required maxlength="11" autocapitalize="characters" spellcheck="false" value="{{ code }}">
+{% if form.get('address') or error in ('notfound', 'unreachable', 'public', 'address') %}
+<label for="address">{{ 'Adresa displeje' if cs else 'Address of the display' }}</label>
+<input id="address" name="address" maxlength="200" spellcheck="false" value="{{ form.get('address', '') }}">
+{% endif %}
+<label for="days">{{ 'Platnost klíče (dní)' if cs else 'The key is valid for (days)' }}</label>
+<select id="days" name="days">{% for d in days %}<option{% if form.get('days') == d|string %} selected{% endif %}>{{ d }}</option>{% endfor %}</select>
+<label for="password">{{ 'Vaše heslo' if cs else 'Your password' }}</label>
+<input id="password" type="password" name="password" required autocomplete="current-password">
+<button type="submit">{{ 'Připojit displej' if cs else 'Connect the display' }}</button>
+</form>
+<script src="/static/dashboard_link.js"></script>
+{% endif %}
+</body>
+</html>
