@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+{% set cs = lang == 'cs' %}
+<title>{{ 'Schválení obrazovky' if cs else 'Approve a display' }} – Sentinel</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#11151c;color:#e8ecf2;max-width:26rem;margin:2rem auto;padding:0 1rem;line-height:1.4}
+label{display:block;margin:.8rem 0 .2rem}label.row{display:flex;gap:.5rem;align-items:center}
+input,select,button,a.go{font:inherit;padding:.5rem;border-radius:6px;border:1px solid #3a4354;background:#1b212c;color:inherit;box-sizing:border-box}
+input:not([type=checkbox]),select{width:100%}button,a.go{margin-top:1.2rem;background:#2f6feb;border:0;cursor:pointer}
+a.go{display:inline-block;text-decoration:none}.warn{color:#f0b35a}.error{color:#ff7b72}.lang{float:right;color:#8b95a7}
+</style>
+</head>
+<body>
+<a class="lang" href="?lang={{ 'en' if cs else 'cs' }}">{{ 'English' if cs else 'Česky' }}</a>
+<h1>{{ 'Nová obrazovka' if cs else 'New display' }}</h1>
+{% if link %}
+<p>{{ 'Podpis platí 3 minuty a jen jednou. Na další stránce zkontrolujte, která obrazovka žádá, a teprve tam ji potvrďte.' if cs
+      else 'The signature is valid for 3 minutes, once. The next page shows which screen is asking; confirm it there.' }}</p>
+<p>{{ chosen.code[:4] }}-{{ chosen.code[4:] }} · {{ chosen.name }} · <b>{{ chosen.mode }}</b><br>{{ target }}</p>
+<a class="go" href="{{ link }}" rel="noreferrer">{{ 'Pokračovat na dashboard' if cs else 'Continue to the dashboard' }}</a>
+{% else %}
+<p class="warn">{{ 'Schvalujte jen kód z obrazovky, kterou máte před sebou. Kód, který vám někdo poslal, nepotvrzujte: cizí obrazovka by viděla data tohoto Sentinelu.' if cs
+     else 'Approve only a code from a screen in front of you. Never approve a code somebody sent you: their screen would see the data of this Sentinel.' }}</p>
+{% if error %}<p class="error" role="alert">
+{% if error == 'password' %}{{ 'Špatné heslo.' if cs else 'Wrong password.' }}
+{% elif error == 'blocked' %}{{ 'Příliš mnoho pokusů, zkuste to později.' if cs else 'Too many attempts, try again later.' }}
+{% else %}{{ 'Zkontrolujte pole: ' if cs else 'Check the field: ' }}{{ {'code': 'kód' if cs else 'code', 'name': 'název' if cs else 'name', 'mode': 'režim' if cs else 'mode', 'night': 'noční hodiny' if cs else 'night hours'}.get(error, error) }}{% endif %}
+</p>{% endif %}
+<form method="post" autocomplete="off">
+<input type="hidden" name="csrf_token" value="{{ csrf }}">
+<label for="code">{{ 'Kód z obrazovky' if cs else 'Code on the screen' }}</label>
+<input id="code" name="code" required maxlength="11" autocapitalize="characters" spellcheck="false" value="{{ form.get('code', '') }}">
+<label for="name">{{ 'Název obrazovky' if cs else 'Name of the display' }}</label>
+<input id="name" name="name" required maxlength="60" value="{{ form.get('name', '') }}">
+<label for="mode">{{ 'Kdo obrazovku uvidí' if cs else 'Who sees the screen' }}</label>
+<select id="mode" name="mode" required>
+<option value="">{{ '— vyberte —' if cs else '— choose —' }}</option>
+<option value="public" {{ 'selected' if form.get('mode') == 'public' }}>{{ 'Veřejná (bez jmen a adres)' if cs else 'Public (no names, no addresses)' }}</option>
+<option value="full" {{ 'selected' if form.get('mode') == 'full' }}>{{ 'Plná (jména strojů a nálezy)' if cs else 'Full (machine names and findings)' }}</option>
+</select>
+<label for="dlang">{{ 'Jazyk obrazovky' if cs else 'Language of the display' }}</label>
+<select id="dlang" name="lang"><option value="cs" {{ 'selected' if form.get('lang', lang) == 'cs' }}>Čeština</option><option value="en" {{ 'selected' if form.get('lang', lang) == 'en' }}>English</option></select>
+<label for="layout">{{ 'Orientace' if cs else 'Orientation' }}</label>
+<select id="layout" name="layout">
+{% for value, czech, english in [('auto', 'Automaticky', 'Automatic'), ('landscape', 'Na šířku', 'Landscape'), ('portrait', 'Na výšku', 'Portrait')] %}
+<option value="{{ value }}" {{ 'selected' if form.get('layout') == value }}>{{ czech if cs else english }}</option>
+{% endfor %}
+</select>
+<label for="night">{{ 'Ztlumit v hodinách (např. 22-6, nebo off)' if cs else 'Dim in the hours (e.g. 22-6, or off)' }}</label>
+<input id="night" name="night" maxlength="5" value="{{ form.get('night', '22-6') }}">
+<label class="row"><input type="checkbox" name="sound" value="1" {{ 'checked' if form.get('sound') }}> {{ 'Tón při novém kritickém nálezu' if cs else 'A tone for a new critical finding' }}</label>
+<label class="row"><input type="checkbox" name="weak" value="1" {{ 'checked' if form.get('weak') }}> {{ 'Slabý hardware (plochá mapa)' if cs else 'Weak hardware (flat map)' }}</label>
+<label for="password">{{ 'Vaše heslo' if cs else 'Your password' }}</label>
+<input id="password" type="password" name="password" required autocomplete="current-password">
+<button type="submit">{{ 'Schválit' if cs else 'Approve' }}</button>
+</form>
+{% endif %}
+</body>
+</html>

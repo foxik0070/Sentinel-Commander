@@ -1,0 +1,14 @@
+[
+  {"name": "socket.io-client", "version": "4.8.4", "file": "socket.io.js", "sha256": "b9eb7c1fd5436b1ec324493e0b6d1eddf8313eeaf44e5ef6c1040dd82a6b77ea"},
+  {"name": "sortablejs", "version": "1.15.3", "file": "sortable.min.js", "sha256": "72aa2c4f9f7cb2b8b3268052d6d2daa9d952f209b7fc5cc247ff9e1153db1f16"},
+  {"name": "chart.js", "version": "4.4.0", "file": "chart.min.js", "sha256": "0e2326c6868072bec1592760c6729043caeea2960a2b46cee6a2192aac6abff0"},
+  {"name": "qrcodejs", "version": "1.0.0", "file": "qrcode.min.js", "sha256": "c541ef06327885a8415bca8df6071e14189b4855336def4f36db54bde8484f36"},
+  {"name": "@fortawesome/fontawesome-free", "version": "6.4.0", "file": "fa.min.css", "sha256": "c4872547af5edaa02052241a0b3c97217f4f94b901439cf533456d280ceda342"},
+  {"name": "highlight.js", "version": "11.9.0", "file": "vendor/highlight-11.9.0.js", "sha256": "837a6fa5b0c736b52bbde2b2b6190f305da3fc9ed41681db5321507057b5c846"},
+  {"name": "highlight.js", "version": "11.9.0", "file": "vendor/highlight-github-dark-11.9.0.css", "sha256": "9f208d022102b1d0c7aebfecd8e42ca7997d5de636649d2b31ea63093d809019"},
+  {"name": "leaflet", "version": "1.9.4", "file": "vendor/leaflet-1.9.4.js", "sha256": "db49d009c841f5ca34a888c96511ae936fd9f5533e90d8b2c4d57596f4e5641a"},
+  {"name": "leaflet", "version": "1.9.4", "file": "vendor/leaflet-1.9.4.css", "sha256": "a7837102824184820dfa198d1ebcd109ff6d0ff9a2672a074b9a1b4d147d04c6"},
+  {"name": "mermaid", "version": "10.9.8", "file": "vendor/mermaid-10.9.8.js", "sha256": "8d607d7ef1d077a8aa202e18e62212bfa992c68bfeabc5cf45d51a128fe6675d"},
+  {"name": "swagger-ui-dist", "version": "5.17.14", "file": "vendor/swagger-ui-bundle-5.17.14.js", "sha256": "c2e4a9ef08144839ff47c14202063ecfe4e59e70a4e7154a26bd50d880c88ba1"},
+  {"name": "swagger-ui-dist", "version": "5.17.14", "file": "vendor/swagger-ui-5.17.14.css", "sha256": "40170f0ee859d17f92131ba707329a88a070e4f66874d11365e9a77d232f6117"}
+]
