@@ -1,0 +1,22 @@
+[Unit]
+Description=Sentinel Knowledge Base Rebuilder
+After=network.target
+
+[Service]
+Type=oneshot
+# the account of the server: a hook or a setting of the pulled repository must not run as root
+User=sentinel-commander
+Group=sentinel-commander
+UMask=0027
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=full
+ProtectHome=yes
+WorkingDirectory=/opt/sentinel-commander
+ExecStartPre=/bin/bash -c 'test -d /opt/sentinel-commander/admindocs/.git && git -C /opt/sentinel-commander/admindocs pull || true'
+ExecStart=/opt/sentinel-commander/venv/bin/python /opt/sentinel-commander/build_kb.py --auto -o /opt/sentinel-commander/data/knowledge_base.txt
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
