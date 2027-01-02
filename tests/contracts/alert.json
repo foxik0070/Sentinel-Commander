@@ -1,0 +1,7 @@
+{
+  "_sender": "sentinel-alert, bridge.py _translate(); POST /api/v1/agent/ingest",
+  "hostname": "sentinel-alert-1",
+  "events": [{"plugin": "fail2ban_honeypot", "check_name": "honeypot_hit", "status": "active", "severity": "high",
+              "message": "SSH hit :22 from 192.0.2.7 (XX, Example ISP)",
+              "details": {"type": "attack", "protocol": "ssh", "dst_port": 22, "src_ip": "192.0.2.7"}}]
+}

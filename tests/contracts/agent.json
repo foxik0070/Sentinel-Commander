@@ -1,0 +1,13 @@
+{
+  "_sender": "sentinel-agent, sentinel_agent.py send_report(); POST /api/v1/agent/ingest",
+  "timestamp": "2027-01-01T10:00:00+00:00",
+  "hostname": "web-1",
+  "agent_version": "v2027.01.002",
+  "privilege": "limited",
+  "os_name": "Example Linux 9",
+  "os_id": "example",
+  "capabilities": ["targets"],
+  "events": [{"plugin": "agent_disk_monitor", "status": "active", "target": "/data", "message": "Storage target '/data' has exceeded warning capacity threshold. Space Used: 91.0%, Inodes Used: 5.0%."}],
+  "metrics": {"contract_metric": 42},
+  "coverage": {"enabled": ["disk"], "failing": [], "missing": {}, "hash": "abc"}
+}

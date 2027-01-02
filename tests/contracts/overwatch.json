@@ -1,0 +1,10 @@
+{
+  "_sender": "sentinel-overwatch, overwatch/reporter.py; POST /api/overwatch/ingest",
+  "host": "mgmt-1",
+  "cluster": "testcluster",
+  "pas": "rychly",
+  "oblasti": ["slurm"],
+  "uzly": [{"node": "node001", "state": "idle"}],
+  "nalezy": [{"klic": "slurm:drain:node002", "zavaznost": "warning", "zprava": "1 nodes in state drain: contract reason"}],
+  "verze_overwatch": "2027.01.001"
+}

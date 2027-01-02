@@ -1,0 +1,86 @@
+/* The one source of colours and dimensions: the application (index.html), the sign-in page (login.html) and the
+ * offline page (sw.js). The pages before sign-in follow the device (class "auto-theme"). */
+:root {
+    /* Dark Mode (Vychozi) */
+    --bg: #0f0f0f; 
+    --panel: #1a1a1a; 
+    --accent: #0078d4; 
+    --text: #e0e0e0;
+    --border: #333; 
+    --input-bg: #252526; 
+    --msg-user: #004578; 
+    --msg-bot: #1a1a1a;
+    --msg-user-text: #ffffff;
+    --success: #107c10; 
+    --error: #c50f1f; 
+    --warning: #d83b01; 
+    --offline: #666;
+    --prediction: #17a2b8;
+    
+    /* Karty a UI prvky */
+    --card-bg: #2a2a2a;            
+    --card-border: #444;          
+    --text-main: #ffffff;         
+    --text-muted: #9a9a9a;        /* WCAG AA i na kartach (#888 = 4.05:1) */        
+    --code-bg: #111111;           
+    --code-text: #50fa7b;         
+    --btn-grey-bg: #444444;       
+    --btn-grey-text: #ffffff;
+    
+    --font: 'Segoe UI', 'Roboto', monospace;
+}
+
+body.light-mode {
+    /* Light Mode (Prepis promennych) */
+    --bg: #f3f2f1; 
+    --panel: #ffffff; 
+    --accent: #0078d4; 
+    --text: #201f1e;
+    --border: #edebe9; 
+    --input-bg: #ffffff; 
+    --msg-user: #cce4f7; 
+    --msg-bot: #f3f2f1;
+    --msg-user-text: #000000;
+
+    --card-bg: #ffffff;            
+    --card-border: #d2d0ce;        
+    --text-main: #201f1e;          
+    --text-muted: #605e5c;        
+    --code-bg: #f3f2f1;           
+    --code-text: #d63384;         
+    --btn-grey-bg: #e1dfdd;       
+    --btn-grey-text: #201f1e;
+}
+
+:root {
+    --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px;
+    --r-sm: 4px; --r-md: 6px; --r-lg: 10px;
+    --fs-xs: .74rem; --fs-sm: .84rem; --fs-md: .92rem; --fs-lg: 1.05rem;
+    --sev-critical: #ef4444; --sev-high: #f97316; --sev-medium: #f59e0b; --sev-low: #8b949e;
+    --tap: 44px;   /* minimalni dotykovy cil */
+}
+
+/* the light values again, for a page that has no saved choice to go by */
+@media (prefers-color-scheme: light) {
+:root.auto-theme {
+    /* Light Mode (Prepis promennych) */
+    --bg: #f3f2f1; 
+    --panel: #ffffff; 
+    --accent: #0078d4; 
+    --text: #201f1e;
+    --border: #edebe9; 
+    --input-bg: #ffffff; 
+    --msg-user: #cce4f7; 
+    --msg-bot: #f3f2f1;
+    --msg-user-text: #000000;
+
+    --card-bg: #ffffff;            
+    --card-border: #d2d0ce;        
+    --text-main: #201f1e;          
+    --text-muted: #605e5c;        
+    --code-bg: #f3f2f1;           
+    --code-text: #d63384;         
+    --btn-grey-bg: #e1dfdd;       
+    --btn-grey-text: #201f1e;
+}
+}

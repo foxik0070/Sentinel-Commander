@@ -1,0 +1,22 @@
+{
+  "_sender": "sentinel-aegis, __main__.py build_report(); POST /api/aegis/ingest",
+  "protocol": 1,
+  "host": "sensor-1",
+  "version": "2027.01.001",
+  "interval": 60,
+  "ts": "2027-01-01T10:00:00Z",
+  "status": {"suricata": true, "suricata_rss": 1000, "uptime": 100},
+  "ports": {"br0": {"rx_bytes": 1000, "tx_bytes": 10, "up": true}},
+  "suricata": {"packets": 100, "drops": 0, "alerts": 1},
+  "hw": {"cpu": [10, 20], "temps": {"soc": 45.0}, "mem": {"available": 10}},
+  "alerts": [{"ts": "2027-01-01T09:59:59+00:00", "sid": 2000001, "signature": "ET MALWARE Test", "category": "A Network Trojan was detected",
+              "severity": 1, "src_ip": "192.0.2.10", "dest_ip": "203.0.113.5", "dest_port": 443}],
+  "command_results": [],
+  "blocklist": {"revision": 0, "count": 0},
+  "settings": {},
+  "flows": [{"ip": "192.0.2.10", "peer": "203.0.113.5", "port": 443, "proto": "TCP", "app": "tls", "out": 100, "in": 900, "n": 2}],
+  "macs": {"192.0.2.10": "02:00:00:00:00:01"},
+  "dns": [{"ip": "192.0.2.10", "name": "bad.example.org", "type": "A", "n": 3}],
+  "tls": [{"ip": "192.0.2.10", "name": "cdn.example.org", "n": 1}],
+  "http": [{"ip": "192.0.2.10", "name": "www.example.org", "n": 1}]
+}

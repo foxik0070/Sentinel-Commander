@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="cs" class="auto-theme">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+    <title>Sentinel Login</title>
+    <link rel="stylesheet" href="/static/fa.min.css">
+    <script>
+        // Czech or English as chosen in the application, otherwise by the browser (as no_role.html)
+        var lang = null;
+        try { lang = localStorage.getItem('sentinel_lang'); } catch (e) { /* storage refused */ }
+        document.documentElement.lang = (lang || (/^(cs|sk)/i.test(navigator.language || '') ? 'cs' : 'en')) === 'en' ? 'en' : 'cs';
+    </script>
+    <link rel="stylesheet" href="/static/tokens.css">
+    <style>
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: var(--font);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .login-box {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            padding: 40px;
+            border-radius: var(--r-lg);
+            width: 350px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            text-align: center;
+        }
+        input {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 15px;
+            background: var(--input-bg);
+            border: 1px solid var(--border);
+            color: var(--text);
+            border-radius: var(--r-sm);
+            box-sizing: border-box;
+        }
+        input:focus {
+            border-color: var(--accent);
+            outline: none;
+        }
+        button {
+            width: 100%;
+            padding: 12px;
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: var(--r-sm);
+            font-weight: bold;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+        button:hover { opacity: 0.9; }
+        .error {
+            color: var(--error);
+            margin-bottom: 15px;
+            font-size: 0.9em;
+        }
+        .footer {
+            margin-top: 20px;
+            font-size: 0.7em;
+            color: var(--text-muted);
+        }
+        .hint { margin-bottom: 16px; color: var(--text-muted); font-size: .88em; }
+        html[lang="cs"] [data-l="en"], html[lang="en"] [data-l="cs"] { display: none; }
+    </style>
+</head>
+<body>
+    <div class="login-box">
+        <div class="logo"><img src="/static/art/commander.svg" width="120" height="120" alt="" style="margin-bottom:12px;border-radius:22%;"></div>
+        <h2 style="margin-bottom:20px;">Sentinel Commander</h2>
+        
+        {% if error %}
+        {% set english = {
+            "Přihlaste se zde.": "Sign in here.",
+            "Příliš mnoho pokusů. Zkuste to později.": "Too many attempts. Try again later.",
+            "Přihlášení teď nejde ověřit. Zkuste to za chvíli.": "The sign-in cannot be checked now. Try again in a while.",
+            "Neplatné údaje": "Invalid name or password",
+            "Neplatný nebo už použitý kód. Zkuste další.": "Invalid or already used code. Try the next one."} %}
+        <div class="error" role="alert"><i class="fa-solid fa-circle-exclamation"></i> <span data-l="cs">{{ error }}</span><span data-l="en">{{ english.get(error, error) }}</span></div>
+        {% endif %}
+
+        {% if totp_required %}
+        <!-- 346: Second step — TOTP code -->
+        <div class="hint">
+            <i class="fa-solid fa-mobile-screen-button" style="color:var(--accent); margin-right:6px;"></i>
+            <span data-l="cs">Zadej kód z autentizační aplikace</span><span data-l="en">Enter the code from your authenticator app</span>
+        </div>
+        <form method="POST" action="/login/totp" onsubmit="this.action = '/login/totp' + location.hash">
+            <input type="text" name="totp_code" placeholder="6místný kód (napr. 123456)" data-en="6-digit code (e.g. 123456)"
+                   inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autofocus
+                   autocomplete="one-time-code" style="letter-spacing:.3em; text-align:center; font-size:1.2em;">
+            <button type="submit"><i class="fa-solid fa-key"></i> <span data-l="cs">Ověřit</span><span data-l="en">Verify</span></button>
+        </form>
+        {% if g.passkey_origins %}
+        <div id="passkey-box" data-origins="{{ g.passkey_origins|tojson|forceescape }}" style="display:none; margin-top:12px;">
+            <button type="button" id="passkey-btn"><i class="fa-solid fa-fingerprint"></i> <span data-l="cs">Použít přístupový klíč</span><span data-l="en">Use a passkey</span></button>
+            <div class="error" id="passkey-error" role="alert" style="display:none; margin:12px 0 0;">
+                <span data-l="cs">Přístupový klíč se nepodařilo ověřit. Zadejte kód z aplikace.</span><span data-l="en">The passkey was not accepted. Enter the code from the app.</span>
+            </div>
+        </div>
+        {% endif %}
+        {% else %}
+        <form method="POST">
+            <input type="text" name="username" placeholder="Uživatel" data-en="User name" aria-label="Uživatel" autocomplete="username" required autofocus>
+            <input type="password" name="password" placeholder="Heslo" data-en="Password" aria-label="Heslo" autocomplete="current-password" required>
+            <button type="submit"><span data-l="cs">Přihlásit se</span><span data-l="en">Sign in</span></button>
+        </form>
+        {% endif %}
+        
+
+        <div class="footer">FoxiK &copy; 2026</div>
+    </div>
+    <script>
+        if (document.documentElement.lang === 'en') document.querySelectorAll('input[data-en]').forEach(function (i) {
+            i.placeholder = i.dataset.en;
+            i.setAttribute('aria-label', i.dataset.en);
+        });
+
+        // A passkey instead of the code: offered only where the browser can and has one for this address
+        (function () {
+            var box = document.getElementById('passkey-box');
+            if (!box || !window.PublicKeyCredential || !window.isSecureContext
+                || JSON.parse(box.dataset.origins).indexOf(location.origin) < 0) return;
+            function bytes(s) { return Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), function (c) { return c.charCodeAt(0); }); }
+            function text(b) { return btoa(String.fromCharCode.apply(null, new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+            function post(url, body) {
+                return fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)})
+                    .then(function (r) { return r.json(); })
+                    .then(function (d) {
+                        if (d.next) { location.href = d.next + location.hash; return new Promise(function () {}); }
+                        if (d.error) throw new Error(d.error);
+                        return d;
+                    });
+            }
+            var button = document.getElementById('passkey-btn'), error = document.getElementById('passkey-error');
+            box.style.display = 'block';
+            button.addEventListener('click', function () {
+                button.disabled = true;
+                error.style.display = 'none';
+                post('/login/passkey/options', {origin: location.origin}).then(function (o) {
+                    return navigator.credentials.get({publicKey: {
+                        challenge: bytes(o.challenge), rpId: o.rpId, userVerification: 'required', timeout: 120000,
+                        allowCredentials: o.allow.map(function (id) { return {type: 'public-key', id: bytes(id)}; })}});
+                }).then(function (c) {
+                    return post('/login/passkey', {id: text(c.rawId), clientDataJSON: text(c.response.clientDataJSON),
+                        authenticatorData: text(c.response.authenticatorData), signature: text(c.response.signature)});
+                }).catch(function () { error.style.display = 'block'; button.disabled = false; });
+            });
+        })();
+    </script>
+</body>
+</html>
